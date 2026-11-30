@@ -41,6 +41,42 @@ It is multi-user, with sign-in, roles and separate workspaces.
 - **Databases:** SQLite with no setup, or PostgreSQL for teams and up to 20 concurrent users. Versioned migrations with automatic backups; full, verified backup and restore.
 - **Accessibility and layout:** keyboard and screen-reader labels, responsive layout down to phone width, light and dark themes.
 
+## Open the existing local environment (this computer)
+
+The project's local environment runs three services on this computer:
+
+| Service | Address |
+|---|---|
+| **Website** | **http://127.0.0.1:5183/** |
+| API | http://127.0.0.1:8120 (health: http://127.0.0.1:8120/health/ready) |
+| PostgreSQL (local test server) | 127.0.0.1:55432, database `qa_review_phase3` |
+
+**Start everything** (after a restart of the computer, or whenever the website shows `ERR_CONNECTION_REFUSED`). From the project folder in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File qa-evidence\scripts\start-local.ps1
+```
+
+- **Order:** it starts PostgreSQL, then the API, then the website, and skips anything already running.
+- **Recovery:** after an unclean shutdown, PostgreSQL may need a few minutes to recover; the script waits.
+- **Data:** it **never deletes, recreates or reseeds data**.
+- **Result:** at the end it prints `Website : HTTP 200` and the link to open.
+
+**Then open http://127.0.0.1:5183/** and sign in.
+- **Use `127.0.0.1`, not `localhost`:** the website talks to the API at `127.0.0.1`, and the browser only sends the sign-in cookie when both use the same host name. On `localhost` the sign-in will not stick.
+
+**Stop everything:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File qa-evidence\scripts\stop-local.ps1
+```
+
+**Accounts:**
+- Use your own accounts.
+- The local test accounts' passwords are in the git-ignored `qa-evidence/review-accounts.local.json` (the file exists only on this computer). They are `review.admin@example.test` (Admin), plus `review.manager@`, `review.tester@` and `review.viewer@example.test`.
+
+The local PostgreSQL server is a portable copy under `%LOCALAPPDATA%\qa-smart-ai\postgres`, not part of the repository. On another computer, use the quick start below; it needs no database server.
+
 ## Quick start (Windows)
 
 **Prerequisites:**
@@ -94,6 +130,8 @@ npm.cmd run dev -- --host 127.0.0.1
 ```
 
 Open **http://127.0.0.1:5173/** and sign in with the Admin account. The header shows **API connected** when the backend is running.
+- **Use `127.0.0.1`, not `localhost`:** the sign-in cookie needs the same host name as the API.
+- **`ERR_CONNECTION_REFUSED`** means the website or API isn't running in its terminal.
 
 **6. Add your team**
 - **Users page:** add each person with a temporary password, an account role, a first workspace and a workspace role. Each person sets their own password at first sign-in.

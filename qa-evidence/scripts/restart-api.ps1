@@ -5,6 +5,9 @@ param([string]$DbName = 'qa-e2e.sqlite3', [int]$Workers = 1, [switch]$NoSeed,
 # PostgreSQL (-PgDatabase qa_<name>): a database on the local test server (127.0.0.1:55432), recreated
 #   empty unless -NoSeed; -ImportSqlite <file in qa-evidence/databases> loads a synthetic SQLite seed into it.
 #   The connection URL is built here from %LOCALAPPDATA%\qa-smart-ai\postgres\credentials.json and never printed.
+# Safety first (before anything is stopped): review databases hold data people use and are never
+# dropped/recreated by this script.
+if ($PgDatabase -match '^qa_review' -and -not $NoSeed) { throw "Refusing to recreate $PgDatabase (it holds review data). Use -NoSeed, or start-local.ps1." }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $databases = Join-Path $PSScriptRoot '..\databases'
 $logs = Join-Path $PSScriptRoot '..\logs\api'

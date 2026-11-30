@@ -6,6 +6,8 @@
 
 ## Final delivery — local completion and private GitHub upload (2026-11-30)
 
+**Current local addresses:** website **http://127.0.0.1:5183/**, API http://127.0.0.1:8120. Start them with `qa-evidence\scripts\start-local.ps1`. Older review addresses in the sprint records below (ports 5173, 5175, 5176, 8000, 8002, 8003) are historical and no longer used.
+
 - [x] **Module review.** Re-checked all nine modules against the PRD acceptance criteria and the latest results (final-qa-report.md §P4 and §F): every module implemented and passing.
   - Public self-registration (PRD §5.9) was intentionally replaced by Admin-created accounts (decision D1).
 - [x] **Open items reconciled.**

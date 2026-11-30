@@ -350,7 +350,7 @@ Manual/browser end-to-end verification is intentionally pending user approval of
 - Module 6 TypeScript/production build: **passed**; Vite emits a non-blocking large-chunk advisory.
 - Module 6 frontend security audit (`npm audit --audit-level=moderate`): **0 vulnerabilities**.
 - Synthetic browser checks verified failed-execution-to-bug prefill/save and AI mock-report save-to-tracker with Draft/Not Verified defaults. Lifecycle, history, retest, archive/restore, persistence, filter, summary, and export behavior also has automated/backend coverage; lifecycle and archive/restore browser checks were completed on the isolated review database.
-- Review website: `http://127.0.0.1:5176/`; API health: `http://127.0.0.1:8003/health`. Both use an isolated session database, not the project's default database.
+- Review website (at the time of Module 6): `http://127.0.0.1:5176/`; API health: `http://127.0.0.1:8003/health`. Both used an isolated session database, not the project's default database. **The current local addresses are the website http://127.0.0.1:5183/ and the API http://127.0.0.1:8120** (README, *Open the existing local environment*).
 - Backend regression tests after Module 4: **63 passed**.
 - Frontend regression tests after Module 4: **17 passed**.
 - TypeScript check and Vite production build: **passed**. Vite reports a non-blocking large-bundle advisory.

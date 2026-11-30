@@ -113,23 +113,27 @@ python -m venv backend\.venv
 - The password is typed at a hidden prompt. It needs 12–128 characters and must not contain your email name.
 - Data is stored in `backend\qa_smart_ai.db`, which is created automatically and git-ignored.
 
-**4. Start the API** (terminal 1)
+The project uses the same addresses everywhere: the **website on port 5183** and the **API on port 8120**.
+
+**4. Start the API** (terminal 1, project folder)
 
 ```powershell
-.\backend\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+$env:QA_SMART_AI_ALLOWED_ORIGINS = "http://127.0.0.1:5183,http://localhost:5183"
+.\backend\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8120
 ```
 
-Check it at http://127.0.0.1:8000/health; `/health/ready` also checks the database.
+Check it at http://127.0.0.1:8120/health; http://127.0.0.1:8120/health/ready also checks the database.
 
 **5. Start the website** (terminal 2)
 
 ```powershell
 cd frontend
 npm.cmd install
-npm.cmd run dev -- --host 127.0.0.1
+$env:VITE_API_BASE_URL = "http://127.0.0.1:8120"
+npm.cmd run dev -- --host 127.0.0.1 --port 5183 --strictPort
 ```
 
-Open **http://127.0.0.1:5173/** and sign in with the Admin account. The header shows **API connected** when the backend is running.
+Open **http://127.0.0.1:5183/** and sign in with the Admin account. The header shows **API connected** when the backend is running.
 - **Use `127.0.0.1`, not `localhost`:** the sign-in cookie needs the same host name as the API.
 - **`ERR_CONNECTION_REFUSED`** means the website or API isn't running in its terminal.
 
@@ -153,13 +157,13 @@ $env:QA_SMART_AI_DATABASE_PATH = "D:\qa-data\qa.db"
 |---|---|---|
 | `QA_SMART_AI_DATABASE_PATH` | `backend\qa_smart_ai.db` | SQLite database file |
 | `QA_SMART_AI_DATABASE_URL` | empty (use SQLite) | PostgreSQL URL; see [PostgreSQL](#postgresql-optional) |
-| `QA_SMART_AI_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Website origins allowed to call the API (no wildcards; HTTPS required for non-local hosts) |
+| `QA_SMART_AI_ALLOWED_ORIGINS` | built-in default `http://localhost:5173,http://127.0.0.1:5173`; **set it to `http://127.0.0.1:5183,http://localhost:5183`** (as in step 4 and the startup scripts) | Website origins allowed to call the API (no wildcards; HTTPS required for non-local hosts) |
 | `QA_SMART_AI_SESSION_IDLE_MINUTES` / `_MAX_HOURS` | `120` / `12` | Session expiry |
 | `QA_SMART_AI_COOKIE_SECURE` | `false` | Set `true` when served over HTTPS |
 | `QA_SMART_AI_API_DOCS` | `true` | Interactive API docs at `/docs` (turn off on public servers) |
 | `AI_PROVIDER`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | `mock` | Optional OpenAI-compatible provider; see [AI providers](#ai-providers) |
 
-The frontend's `frontend\.env.example` documents `VITE_API_BASE_URL` (default `http://127.0.0.1:8000`). **Never put passwords or keys in any `.env.example` file or in `VITE_*` variables.**
+The frontend's `frontend\.env.example` documents `VITE_API_BASE_URL`. Set it to `http://127.0.0.1:8120`, as in step 5 and the startup scripts; the built-in fallback when it is unset is `http://127.0.0.1:8000`. **Never put passwords or keys in any `.env.example` file or in `VITE_*` variables.**
 
 ## Run the tests
 

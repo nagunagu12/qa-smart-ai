@@ -10,7 +10,7 @@
     "test": "node scripts/run-vitest.mjs run"
   },
   "dependencies": {
-    "lucide-react": "0.468.0",
+    "lucide-react": "1.82.0",
     "react": "19.1.1",
     "react-dom": "19.1.1",
     "recharts": "2.15.4"

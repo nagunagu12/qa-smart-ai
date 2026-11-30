@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Check, Clipboard, Download, RefreshCw, Save, WandSparkles } from 'lucide-react';
-import { apiBaseUrl, responseError } from '../../lib/api';
+import { apiFetch, apiBaseUrl, responseError } from '../../lib/api';
 import { serializeBugReportCsv } from './csv';
+import { useSettings } from '../settings/settings-context';
 import {
   BUG_ENVIRONMENTS,
   BUG_PRIORITIES,
@@ -71,10 +72,12 @@ function copyText(report: BugReportDraft): string {
 }
 
 export default function BugReportPage() {
+  const { snapshot } = useSettings();
+  const settings = snapshot.settings;
   const [form, setForm] = useState<BugReportGenerationRequest>({
-    project_name: '',
+    project_name: settings.default_project_name,
     module_name: '',
-    environment: 'QA',
+    environment: settings.default_environment,
     bug_description: '',
     steps_to_reproduce: '',
     expected_result: '',
@@ -89,11 +92,23 @@ export default function BugReportPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [formTouched, setFormTouched] = useState(false);
+
+  useEffect(() => {
+    if (!formTouched) {
+      setForm((current) => ({
+        ...current,
+        project_name: settings.default_project_name,
+        environment: settings.default_environment,
+      }));
+    }
+  }, [formTouched, settings.default_environment, settings.default_project_name]);
 
   function updateForm<K extends keyof BugReportGenerationRequest>(
     key: K,
     value: BugReportGenerationRequest[K],
   ) {
+    setFormTouched(true);
     setForm((current) => ({ ...current, [key]: value }));
   }
 
@@ -102,7 +117,7 @@ export default function BugReportPage() {
     setNotice('');
     setIsGenerating(true);
     try {
-      const response = await fetch(`${apiBaseUrl}/api/v1/ai/bug-reports/generate`, {
+      const response = await apiFetch(`${apiBaseUrl}/api/v1/ai/bug-reports/generate`, {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
@@ -145,7 +160,7 @@ export default function BugReportPage() {
 
     setIsSaving(true);
     try {
-      const response = await fetch(`${apiBaseUrl}/api/v1/bugs`, {
+      const response = await apiFetch(`${apiBaseUrl}/api/v1/bugs`, {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ bug_report: report }),
@@ -179,7 +194,7 @@ export default function BugReportPage() {
   function exportCsv() {
     if (!report) return;
     const objectUrl = URL.createObjectURL(
-      new Blob([serializeBugReportCsv(report)], { type: 'text/csv;charset=utf-8' }),
+      new Blob([serializeBugReportCsv(report, settings.exclude_sensitive_from_csv)], { type: 'text/csv;charset=utf-8' }),
     );
     const link = document.createElement('a');
     link.href = objectUrl;
@@ -204,7 +219,7 @@ export default function BugReportPage() {
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               Generate AI bug reports
             </h2>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-400">
               Describe the issue and review the editable report before saving it to your local bug list.
             </p>
           </div>
@@ -325,7 +340,7 @@ export default function BugReportPage() {
                   placeholder="Optional logs, transcript excerpt, or evidence notes"
                   value={form.evidence}
                 />
-                <p className="mt-1.5 text-[11px] leading-5 text-slate-400">
+                <p className="mt-1.5 text-[11px] leading-5 text-slate-500 dark:text-slate-400">
                   Evidence is saved only when you choose Save. With a real AI provider, all issue details and evidence are sent to that provider when generating.
                 </p>
               </div>
@@ -432,7 +447,7 @@ export default function BugReportPage() {
                   <WandSparkles size={22} />
                 </span>
                 <p className="mt-4 text-sm font-semibold text-slate-700 dark:text-slate-200">Ready when you are</p>
-                <p className="mt-1 max-w-sm text-xs leading-5 text-slate-400">
+                <p className="mt-1 max-w-sm text-xs leading-5 text-slate-500 dark:text-slate-400">
                   Add issue details to generate a structured, editable bug report draft.
                 </p>
               </div>
@@ -445,7 +460,7 @@ export default function BugReportPage() {
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     {report.bug_id}
                   </span>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     Severity and priority are suggestions. Review before filing.
                   </span>
                 </div>
@@ -534,7 +549,7 @@ export default function BugReportPage() {
                         <option key={value} value={value}>{value}</option>
                       ))}
                     </select>
-                    <p className="mt-1 text-[11px] text-slate-400">
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                       A report can only be saved as Reproducible when evidence is provided.
                     </p>
                   </div>
@@ -551,7 +566,7 @@ export default function BugReportPage() {
                         <option key={status} value={status}>{status}</option>
                       ))}
                     </select>
-                    <p className="mt-1 text-[11px] text-slate-400">
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                       New reports start as Draft. Change the status only after reviewing the report.
                     </p>
                   </div>

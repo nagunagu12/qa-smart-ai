@@ -128,6 +128,13 @@ def test_save_rejects_execution_results_before_testing(client, field, value):
 def test_configured_provider_requires_environment_api_key(client, monkeypatch):
     monkeypatch.setenv("AI_PROVIDER", "openai-compatible")
     monkeypatch.delenv("LLM_API_KEY", raising=False)
+    settings = client.get("/api/v1/settings").json()["settings"]
+    settings.update(
+        ai_provider="openai-compatible",
+        ai_model="test-model",
+        allow_external_ai_calls=True,
+    )
+    assert client.put("/api/v1/settings", json=settings).status_code == 200
 
     response = client.post(
         "/api/v1/ai/test-cases/generate",
@@ -145,6 +152,13 @@ def test_configured_provider_uses_server_side_key_and_validates_llm_response(
     monkeypatch.setenv("LLM_API_KEY", "test-only-secret")
     monkeypatch.setenv("LLM_BASE_URL", "https://llm.example.test/v1")
     monkeypatch.setenv("LLM_MODEL", "test-model")
+    settings = client.get("/api/v1/settings").json()["settings"]
+    settings.update(
+        ai_provider="openai-compatible",
+        ai_model="test-model",
+        allow_external_ai_calls=True,
+    )
+    assert client.put("/api/v1/settings", json=settings).status_code == 200
     llm_content = {
         "test_cases": [
             {
@@ -204,6 +218,13 @@ def test_configured_provider_rejects_plain_http_remote_urls(client, monkeypatch)
     monkeypatch.setenv("LLM_API_KEY", "test-only-secret")
     monkeypatch.setenv("LLM_BASE_URL", "http://llm.example.test/v1")
     monkeypatch.setenv("LLM_MODEL", "test-model")
+    settings = client.get("/api/v1/settings").json()["settings"]
+    settings.update(
+        ai_provider="openai-compatible",
+        ai_model="test-model",
+        allow_external_ai_calls=True,
+    )
+    assert client.put("/api/v1/settings", json=settings).status_code == 200
 
     response = client.post(
         "/api/v1/ai/test-cases/generate",

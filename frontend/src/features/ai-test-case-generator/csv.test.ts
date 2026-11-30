@@ -7,11 +7,13 @@ const testCase: GeneratedTestCase = {
   module_name: 'Billing',
   test_scenario: 'Formula safety',
   test_case_title: '=HYPERLINK("https://example.test")',
+  test_case_description: '',
   preconditions: '',
   test_steps: '',
   test_data: '',
   expected_result: 'No formula should run.',
   actual_result: '',
+  testing_type: 'Functional',
   priority: 'Low',
   status: 'Not Executed',
 };

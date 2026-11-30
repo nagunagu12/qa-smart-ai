@@ -7,7 +7,9 @@ BugEnvironment = Literal["Development", "QA", "UAT", "Production"]
 BugSeverity = Literal["Critical", "High", "Medium", "Low"]
 BugPriority = Literal["P1", "P2", "P3", "P4"]
 Reproducibility = Literal["Reproducible", "Not Reproducible", "Not Verified"]
-BugStatus = Literal["Draft", "Open", "In Progress", "Resolved", "Closed"]
+BugStatus = Literal[
+    "Draft", "Open", "In Progress", "Fixed", "Retest", "Closed", "Reopened", "Resolved"
+]
 
 
 class BugReportGenerationRequest(BaseModel):
@@ -82,6 +84,15 @@ class SaveBugReportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     bug_report: BugReport
+
+    @model_validator(mode="after")
+    def reports_start_in_draft_or_open(self):
+        if self.bug_report.status not in {"Draft", "Open"}:
+            raise ValueError(
+                "AI-generated reports must be saved as Draft or Open. "
+                "Use Bug Tracker to manage later workflow states."
+            )
+        return self
 
 
 class SaveBugReportResponse(BaseModel):

@@ -9,11 +9,13 @@ const sampleCase: GeneratedTestCase = {
   module_name: 'Password reset',
   test_scenario: 'Positive flow for password reset',
   test_case_title: 'Reset email reaches a registered user',
+  test_case_description: 'A user can request a password reset by email.',
   preconditions: 'A registered account exists.',
   test_steps: '1. Enter a registered email.\n2. Submit the request.',
   test_data: 'qa@example.test',
   expected_result: 'A reset email is sent.',
   actual_result: '',
+  testing_type: 'Positive',
   priority: 'Medium',
   status: 'Not Executed',
 };

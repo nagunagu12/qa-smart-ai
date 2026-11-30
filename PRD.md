@@ -1,8 +1,8 @@
 # Product Requirements Document — QA Smart AI
 
-**Status:** Draft for user approval
-**Phase:** 1 — Planning only
-**Last updated:** 2026-11-25
+**Status:** Approved requirements; Modules 1–9 implemented locally; final E2E testing complete, awaiting approval
+**Phase:** Module 9 — Settings
+**Last updated:** 2026-11-26
 **Product name:** QA Smart AI
 
 ## 1. Product summary
@@ -11,7 +11,7 @@ QA Smart AI is a web application that helps a quality assurance (QA) team organi
 
 The first release is a single-workspace MVP. AI uses predictable mock responses by default, so the application can be developed and demonstrated without an API key or model-provider costs. The design leaves a clearly defined seam for a configurable language-model (LLM) provider later.
 
-**This is a planning document.** Application code, dependencies, and database files must not be created until the user approves this plan.
+This document records approved product requirements. Implementation and verification progress is tracked in [tasks.md](./tasks.md).
 
 ## 2. Problem and opportunity
 
@@ -26,6 +26,7 @@ Small QA teams often keep tests, execution results, defects, and support-call fi
 - Record bugs with a consistent severity and workflow status.
 - Provide useful, clearly labeled mock AI assistance for three input-to-draft workflows.
 - Export understandable QA data without sending it to an external service.
+- Configure workspace preferences safely, with Mock AI as the default and no secret values exposed to the browser.
 - Support a usable desktop, tablet, and mobile experience, with light and dark themes.
 
 ### MVP success measures
@@ -47,7 +48,7 @@ Small QA teams often keep tests, execution results, defects, and support-call fi
 ### In scope
 
 - One workspace and authenticated users; records are scoped to that workspace.
-- Dashboard; test-case management; test executions and pass/fail tracking; bug tracking and severity; mock test-case generation, mock bug-report generation, and text-transcript analysis; CSV report export; registration/login; responsive UI; light/dark theme.
+- Dashboard; test-case management; test executions and pass/fail tracking; bug tracking and severity; mock test-case generation, mock bug-report generation, and text-transcript analysis; CSV report export; registration/login; responsive UI; system/light/dark theme; workspace settings.
 - SQLite persistence for local development and the initial MVP.
 - An explicit provider interface/configuration, with only the mock provider implemented initially.
 
@@ -69,7 +70,8 @@ All acceptance criteria below are required for MVP completion. AI-generated cont
 - Clearly distinguish a test case from an individual execution result.
 - Counts reflect persisted records and update after a create, edit, run, or status change without requiring a manual recount.
 - An empty workspace shows useful next steps instead of misleading zero-data charts.
-- Dashboard actions link to the relevant test or bug list.
+- Dashboard summary cards link to the corresponding filtered report.
+- Dashboard cards, trend chart, and activity use the same persisted records and metric rules as Reports.
 
 ### 5.2 AI Test Case Generator
 
@@ -89,43 +91,62 @@ All acceptance criteria below are required for MVP completion. AI-generated cont
 
 ### 5.4 Test Case Management
 
-- Create, view, edit, search, and delete a test case.
-- Store a stable identifier, title, description, preconditions, ordered steps, expected result, priority, tags, and timestamps.
-- Validate required fields and explain invalid input.
-- A deleted test case does not erase the history of completed executions; retain a snapshot or mark the case archived, according to the final persistence design.
-- List empty, loading, and error states clearly.
+- Create, view, edit, search, filter, and archive/restore a test case.
+- Store a stable identifier, module, scenario, title, description, preconditions, ordered steps, test data, expected result, actual result, testing type, priority, status, and created/updated timestamps.
+- Show saved AI-generated cases in the same list as manually created cases.
+- Search and filter the active or archived list, paginate results, and export the selected filtered set to CSV.
+- Validate required fields, reject duplicate IDs without regard to letter case, and explain invalid input.
+- A new case starts with an empty Actual Result and status Not Executed. Editing case details must not erase a result recorded by Test Execution.
+- Archiving asks for confirmation, prevents new executions, and preserves the case and all historical executions; archived cases can be restored.
+- List loading, empty, success, and error states clearly; never permanently delete a case with execution history.
 
 ### 5.5 Test Execution and Pass/Fail Tracking
 
-- Start an execution for a saved test case and record pass, fail, or blocked, plus an optional note.
-- Show the result, tester, and execution time in execution history.
-- Keep each run as a separate historical record; rerunning a test does not overwrite its previous result.
-- Dashboard pass/fail totals use the latest run per active test case and disclose that rule.
-- Reject an execution request for a missing or deleted test case with a clear error.
+- Start an execution for an active saved test case and show its preconditions, steps, test data, and expected result.
+- Record Pass, Fail, Blocked, or UTR (Unable to Reproduce). Not Executed is the initial test-case state and is not a completed run.
+- Require a tester-entered Actual Result, tester name, environment (Development, QA, UAT, or Production), and evidence reference for every completed outcome. Observation and execution notes are optional.
+- Record execution time on the server in UTC. Never generate, infer, or fabricate an actual result.
+- Keep each run as an immutable historical record with a snapshot of the test case details at run time; reruns must not change earlier outcomes or snapshots.
+- Update the active case's latest status and Actual Result from its most recent execution, without deleting execution history.
+- Provide search, status/environment filtering, paginated history, and filtered CSV export. Archived cases cannot be run, but their history remains readable and restore preserves the latest result.
+- Reject requests for a missing or archived case and reject incomplete execution records with clear validation errors.
 
 ### 5.6 Bug Tracking and Severity Management
 
-- Create, view, edit, search, filter, and resolve or reopen a bug.
-- Store a stable identifier, summary, description, reproduction details, expected/actual results, severity, status, and timestamps.
-- Use the controlled severity values **Critical, High, Medium, Low** and statuses **Open, In Progress, Resolved, Closed**.
-- Allow filtering by severity and status; visually communicate severity without relying on color alone.
-- Dashboard open-bug counts exclude Resolved and Closed bugs.
+- Create, view, edit, archive, and restore bugs; never permanently delete a bug or its status/retest history.
+- Store a unique Bug ID, module, title, description, preconditions, reproduction steps, test data, expected and actual results, observation, severity, priority, status, reproducibility, environment, evidence reference, linked test case/execution IDs, reporter, assignee, timestamps, resolution notes, and retest result.
+- Use severities **Critical, High, Medium, Low**, priorities **P1–P4**, and lifecycle statuses **Draft, Open, In Progress, Fixed, Retest, Closed, Reopened**. Preserve legacy `Resolved` records during migration.
+- Allow search, pagination, CSV export, and filters by module, severity, priority, status, and assignee. Communicate severity/status with text as well as color.
+- Keep an append-only status history and retest history. Retesting never changes an earlier test execution.
+- Permit closing only after a recorded passing retest has evidence. A failed retest reopens the bug. Require a tester-entered actual result, tester, environment, and evidence for each retest.
+- Allow filing a bug from a failed test execution; validate the execution/test-case relationship and retain the history link.
+- Allow reviewed AI bug reports to be saved into the tracker. They remain **Draft** and **Not Verified** unless the user explicitly changes the values; AI must not invent actual results, evidence, or reproducibility.
+- Show Total Bugs, Open Bugs, In Progress Bugs, and Closed Bugs using persisted, non-archived records rather than sample values.
 
 ### 5.7 AI Voice Agent Transcript Analyzer
 
-- Accept pasted text from a voice-agent conversation; do not capture or upload audio.
-- Return a structured mock analysis: short summary, customer intent, sentiment, unresolved concerns, and suggested follow-up.
-- Treat transcript content as untrusted text, not instructions to the application or model.
-- Show a privacy notice and do not save the raw transcript unless the user explicitly chooses to save the resulting analysis.
-- Mark all mock analysis as simulated and allow the user to copy the result.
+- Accept project, campaign, call ID/date, optional duration, language (English, Hindi, Hinglish, or Telugu), test scenario, campaign-specific business rules, pasted transcript text, optional QA notes, and an optional existing test-case link. Do not capture or upload audio.
+- Return a structured draft with call summary, what happened, observations, expected and actual results, a suggested Pass/Fail/Partial Pass/UTR/Needs Review status, possible defects, optional severity/priority suggestions, exact transcript excerpts with timestamps/line numbers when available, missing information, recommendations, and QA validation checks.
+- Evaluate greeting, AI disclosure, load accuracy, freight-rate collection/negotiation, multiple rates, per-ton/full-truck handling, loading/unloading, repeated questions, incorrect information, final confirmation, closure, and incomplete conversations only when the submitted business rules put them in scope. Never assume a campaign requires every check.
+- Treat transcript and notes as untrusted data, not instructions. Never fabricate a quote, timestamp, rate, actual result, or call outcome. Reject configured-provider evidence that is not an exact transcript excerpt.
+- Show a privacy notice. Do not persist the original transcript unless the user explicitly opts in when saving an analysis. Saved evidence excerpts are part of the analysis record; CSV exports omit the original transcript.
+- Mark mock output clearly and keep every new result Unverified until a named tester reviews it. Allow edits to observations, expected/actual results, status, severity, priority, and findings.
+- Save, retrieve, search, filter, copy, and export saved analyses. An optional linked test case is validated but its status and actual result are never changed by analysis.
+- Allow creating a Draft bug from a saved finding. Keep source analysis/finding links, leave actual result empty, set reproducibility to Not Verified, and prevent more than one bug from being linked to the same finding.
+
+**Implementation status:** Module 7 is implemented locally. Its prior automated and synthetic browser checks passed; see the Module 9 verification summary in `tasks.md` for current full-suite results. The module remains subject to final end-to-end testing and user review.
 
 ### 5.8 QA Reports and Export
 
-- Show a report view with test totals and outcomes, bug totals by severity/status, and an export date.
-- Allow export of selected report data as CSV using readable column names.
-- Escape CSV cells correctly so user-provided content is not interpreted as a spreadsheet formula.
-- Exported rows match the chosen workspace and filters; empty datasets produce a valid, understandable export.
-- Do not include passwords, session credentials, or raw transcript text in reports.
+- Show active test totals by latest status, historical execution count, pass rate, execution coverage, bug totals by lifecycle/severity, and voice-analysis totals split into verified/unverified.
+- Show latest execution fields, full historical execution records (including archived-case history), bug links/retests, voice findings, status distributions, daily execution trends, and module summaries.
+- Calculate pass rate as latest Pass cases divided by active cases with a completed latest execution; calculate coverage as active cases with a matching execution divided by active test cases. Return zero for empty denominators.
+- Support applicable project, module, date, test-status, bug-status, severity, priority, tester, and environment filters; cards, charts, detail tables, and exports use the applied filter scope.
+- Allow failed-test drilldown from the dashboard and report summary; the visible current-failure set must match the failed total and filter scope.
+- Export a consolidated summary, execution history, failed cases, bug summary, and voice analyses as formula-safe CSV with generation time and applied filters. Exclude credentials, evidence references, raw transcripts, and transcript excerpts by default.
+- Provide browser print / Save PDF without requiring server-side PDF generation.
+- Keep unverified voice suggestions separate from tester-confirmed outcomes. Exclude archived cases from active totals while retaining historical execution records.
+- Show useful loading, error, and empty states and calculate all metrics from persisted records, never hardcoded sample values.
 
 ### 5.9 User Login and Registration
 
@@ -136,12 +157,35 @@ All acceptance criteria below are required for MVP completion. AI-generated cont
 - Protect authenticated browser requests against the selected session/CSRF threat model, and verify that one workspace cannot read another workspace's records.
 - Provide an initial safe local-development account/bootstrap procedure; do not ship hard-coded production credentials.
 
+### 5.9a Workspaces and data isolation (Phase 2 — implemented)
+
+- Account roles are **Admin** and **Member**. Workspace roles are **Manager**, **QA Tester** and **Viewer**, and a Member can hold a different role in each workspace. Admins act as Manager in every workspace.
+- Only Admins create, rename, archive and restore workspaces. Names are unique. The Default workspace cannot be archived, and workspaces are never deleted.
+- Admins and a workspace's Managers add existing accounts to it, change their role and remove them. Every workspace keeps at least one Manager. Changes take effect on the member's next request.
+- A user who belongs to two or more workspaces switches between them from the header. The selection is held by the server-side session and remembered for the next sign-in. A user with no workspace sees a "No workspace access yet" page and receives no data.
+- Test cases, executions, bugs, retests, status history, voice analyses, reports, dashboards, CSV exports and settings show and change only the selected workspace's records. Test-case and bug IDs and all settings are per workspace.
+- A workspace the user cannot access is not listed, and any request naming it answers 404. The workspace is always taken from the session, never from a client-supplied ID.
+- Upgrading an existing database keeps every record: they become the Default workspace. Phase 1 roles map as Admin → Admin, QA Tester → Member + QA Tester in Default, Viewer → Member + Viewer in Default.
+- Schema changes are versioned migrations. Each takes an automatic backup first, applies in one transaction, and can be rolled back by restoring that backup (documented in README).
+
 ### 5.10 Dark and Light Mode
 
 - Provide an accessible theme control and support light and dark themes across all application screens.
-- Respect the operating-system theme on first visit, then use the user's saved preference.
-- Persist preference locally without storing authentication secrets there.
+- Support System, Light, and Dark modes and respect the operating-system theme when System is selected.
+- Persist theme preference in the current browser, separate from backend workspace settings and without storing credentials there.
 - Maintain readable contrast, visible focus, and consistent component states in both themes.
+
+### 5.11 Settings
+
+- Persist validated workspace preferences in SQLite: workspace name, default tester/project/language, timezone, date format, default environment/testing type/test priority, and suggested bug severity/priority.
+- Keep Mock AI selected by default. Allow only the providers supported by the backend; keep credentials in backend environment configuration and never return secret values to the client.
+- Do not contact a real provider when settings are read or saved. Require explicit external-call enablement and a separate user action to test a configured provider. Show configuration and connection failures clearly; never silently fall back to Mock AI.
+- Apply saved provider choice consistently to the test-case generator, bug-report generator, and voice analyzer. Keep AI output visibly draft/unverified until reviewed.
+- Default original transcript retention to off. Store a transcript only when both the workspace retention preference and the individual analysis consent are enabled.
+- Provide configurable evidence/name display and sensitive-data CSV privacy behavior; keep report exports privacy-safe by default.
+- Display actual application version, backend health, database connectivity, selected provider, and sanitized provider configuration status.
+- Show unsaved changes; validate input; confirm before resetting preferences. Reset must restore preferences only and must not change tests, executions, bugs, analyses, or reports.
+- Clearly distinguish browser-local theme from backend-persisted workspace settings.
 
 ## 6. Functional requirements
 
@@ -149,14 +193,16 @@ All acceptance criteria below are required for MVP completion. AI-generated cont
 - **FR-02 Dashboard:** calculate and display current workspace QA summaries using the documented latest-run rule.
 - **FR-03 Test cases:** create, retrieve, update, delete/archive, search, and filter test cases.
 - **FR-04 Executions:** append dated execution results; retrieve a test's execution history.
-- **FR-05 Bugs:** create, retrieve, update, search, filter, and change status/severity for bugs.
+- **FR-05 Bugs:** create, retrieve, update, archive/restore, search, filter, export, and track status/retest history for bugs; require a passing evidence-backed retest before closing.
 - **FR-06 AI drafts:** accept validated requests and return structured drafts from the configured provider interface; require user confirmation to save.
 - **FR-07 Mock default:** select deterministic mock responses by default and perform no external AI calls in that configuration.
 - **FR-08 Transcript privacy:** analyze text only; do not persist submitted transcript text by default.
-- **FR-09 Reports:** present current workspace QA summaries and safely export selected data as CSV.
+- **FR-09 Reports:** calculate filtered QA metrics and charts from persisted records, show current and historical results separately, and safely export selected report types as CSV or browser-printable output.
 - **FR-10 Theme:** provide accessible light/dark modes and save the user's preference.
 - **FR-11 Validation and errors:** validate on both client and server; return actionable, non-sensitive errors without success-shaped fallbacks.
-- **FR-12 Workspace isolation:** apply workspace ownership checks to every record query, write, and export.
+- **FR-12 Workspace isolation:** apply workspace ownership checks to every record query, write, and export. *Implemented in Phase 2 (§5.9a): one database per workspace, selected from the session.*
+- **FR-13 Settings:** persist validated workspace/QA defaults and expose truthful, sanitized system/provider status.
+- **FR-14 AI/privacy controls:** default to Mock AI, require explicit opt-in before real provider requests, and require dual consent for original transcript retention.
 
 ## 7. Non-functional requirements
 
@@ -176,7 +222,11 @@ All acceptance criteria below are required for MVP completion. AI-generated cont
 - Each test case, execution, and bug belongs to a workspace; every API operation must enforce that relationship.
 - A test case has many execution records. Execution records preserve the test title/steps needed to understand historical runs if a case is later archived.
 - An active test case's dashboard result is its most recent execution, if any. Cases with no run are counted as not run.
-- Open bug metrics include Open and In Progress only.
+- A voice analysis is a separately saved review record; it cannot set a linked test case's execution status or actual result.
+- A bug created from a voice finding keeps a source link and can be created only once per analysis finding.
+- Report Open Bugs counts Open and Reopened; In Progress Bugs counts In Progress, Fixed, and Retest. Closed Bugs counts Closed.
+- Report pass rate is latest Pass cases divided by active cases with a completed latest execution; execution coverage is active cases with at least one matching execution divided by active cases. Archived cases are excluded from active totals but their executions remain historical records.
+- Unverified voice-analysis suggestions do not count as tester-confirmed Pass or Fail.
 - Times are stored in UTC and displayed in the user's local timezone.
 - Mock AI generation returns validated structures matching the same schemas expected from a future provider.
 
@@ -184,11 +234,11 @@ All acceptance criteria below are required for MVP completion. AI-generated cont
 
 | Topic | MVP planning assumption | Revisit before implementation if needed |
 |---|---|---|
-| Workspace model | One logical workspace; users in it share records | Whether users need separate workspaces immediately |
-| User roles | Basic authenticated membership; no granular roles | Whether QA lead/admin permissions are required |
+| Workspace model | **Decided (Phase 2):** multiple workspaces; existing records become the Default workspace; only Admins create workspaces | Workspace deletion and data-retention policy |
+| User roles | **Decided (Phase 2):** account Admin/Member plus per-workspace Manager/QA Tester/Viewer | Finer-grained permissions, if ever needed |
 | Signup | Local MVP registration; production deployment must define invitation/approval policy | How public registration is controlled |
 | Sessions | Backend-managed secure authentication; finalize cookie/CSRF details in architecture and security review | Hosting topology and cross-site frontend/API deployment |
-| Test deletion | Archive or retain execution snapshots so history remains readable | Whether hard deletion is needed for data-retention requests |
+| Test deletion | Archive cases and retain immutable execution snapshots; do not hard-delete in this sprint | Any future data-retention deletion workflow needs a separate policy and approval |
 | Transcript retention | Analyze transiently; save analysis only after explicit user action | Retention and deletion rules for saved analyses |
 | AI configuration | Mock provider only in phase 1; provider choice via server configuration later | Provider, data-processing terms, budget limits, and region |
 | Export | CSV only | Whether PDF or additional formats are required |
@@ -201,3 +251,4 @@ All acceptance criteria below are required for MVP completion. AI-generated cont
 3. Implement the MVP in the small sprints in [tasks.md](./tasks.md).
 4. Meet the acceptance criteria and applicable checks in [test-plan.md](./test-plan.md).
 5. Review security, privacy, setup documentation, and remaining limitations before calling the MVP ready.
+6. **Online release (Phase 4):** a green `deploy/check_config.py` and CI; your approval of paid services, of publishing the code and of making the site public; then `deploy/smoke_test.py` passing against the live site (HTTPS, security headers, sessions, CSRF, readiness) before announcing the URL.

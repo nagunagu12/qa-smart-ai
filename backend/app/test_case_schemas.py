@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -15,6 +16,15 @@ TestingType = Literal[
 ]
 Priority = Literal["Critical", "High", "Medium", "Low"]
 ExecutionStatus = Literal["Not Executed"]
+CompletedExecutionStatus = Literal["Pass", "Fail", "Blocked", "UTR"]
+CaseExecutionStatus = Literal[
+    "Not Executed",
+    "Pass",
+    "Fail",
+    "Blocked",
+    "UTR",
+]
+ExecutionEnvironment = Literal["Development", "QA", "UAT", "Production"]
 
 
 class TestCaseGenerationRequest(BaseModel):
@@ -33,17 +43,19 @@ class TestCaseFields(BaseModel):
     module_name: str = Field(min_length=1, max_length=120)
     test_scenario: str = Field(min_length=1, max_length=500)
     test_case_title: str = Field(min_length=1, max_length=300)
+    test_case_description: str = Field(default="", max_length=6000)
     preconditions: str = Field(max_length=4000)
     test_steps: str = Field(min_length=1, max_length=6000)
     test_data: str = Field(max_length=4000)
     expected_result: str = Field(min_length=1, max_length=6000)
+    testing_type: TestingType = "Functional"
     priority: Priority
 
 
 class GeneratedTestCase(TestCaseFields):
     test_case_id: str = Field(min_length=1, max_length=64)
     actual_result: str = Field(default="", max_length=4000)
-    status: ExecutionStatus = "Not Executed"
+    status: Literal["Not Executed"] = "Not Executed"
 
     @field_validator("actual_result")
     @classmethod
@@ -51,6 +63,43 @@ class GeneratedTestCase(TestCaseFields):
         if value:
             raise ValueError("Actual result must remain empty until testing is performed.")
         return value
+
+
+class ManagedTestCaseInput(TestCaseFields):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    test_case_id: str = Field(min_length=1, max_length=64)
+    test_case_description: str = Field(min_length=1, max_length=6000)
+    actual_result: str = Field(default="", max_length=4000)
+    status: ExecutionStatus = "Not Executed"
+
+    @field_validator("test_case_id")
+    @classmethod
+    def normalize_test_case_id(cls, value: str) -> str:
+        return value.upper()
+
+    @field_validator("actual_result")
+    @classmethod
+    def actual_result_stays_empty_until_execution(cls, value: str) -> str:
+        if value:
+            raise ValueError("Actual result must remain empty until testing is performed.")
+        return value
+
+
+class ManagedTestCase(TestCaseFields):
+    test_case_id: str = Field(min_length=1, max_length=64)
+    actual_result: str = Field(default="", max_length=4000)
+    status: CaseExecutionStatus = "Not Executed"
+    created_at: datetime
+    updated_at: datetime
+    is_archived: bool = False
+
+
+class TestCasePageResponse(BaseModel):
+    items: list[ManagedTestCase]
+    total: int
+    page: int
+    page_size: int
 
 
 class TestCaseGenerationResponse(BaseModel):

@@ -17,11 +17,13 @@ export type GeneratedTestCase = {
   module_name: string;
   test_scenario: string;
   test_case_title: string;
+  test_case_description: string;
   preconditions: string;
   test_steps: string;
   test_data: string;
   expected_result: string;
   actual_result: '';
+  testing_type: TestingType;
   priority: TestPriority;
   status: 'Not Executed';
 };

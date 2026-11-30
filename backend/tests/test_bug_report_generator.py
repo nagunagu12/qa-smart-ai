@@ -168,6 +168,13 @@ def test_bug_report_uses_configured_provider_without_exposing_key(client, monkey
     monkeypatch.setenv("LLM_API_KEY", "test-only-secret")
     monkeypatch.setenv("LLM_BASE_URL", "https://llm.example.test/v1")
     monkeypatch.setenv("LLM_MODEL", "test-model")
+    settings = client.get("/api/v1/settings").json()["settings"]
+    settings.update(
+        ai_provider="openai-compatible",
+        ai_model="test-model",
+        allow_external_ai_calls=True,
+    )
+    assert client.put("/api/v1/settings", json=settings).status_code == 200
     provider_payload = {
         "bug_report": {
             "bug_title": "Payment request remains pending",

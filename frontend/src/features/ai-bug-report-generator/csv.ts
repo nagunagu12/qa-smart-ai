@@ -22,9 +22,13 @@ const columns: Array<{ key: keyof BugReportDraft; label: string }> = [
   { key: 'campaign_id', label: 'Campaign ID' },
 ];
 
-export function serializeBugReportCsv(report: BugReportDraft): string {
+export function serializeBugReportCsv(
+  report: BugReportDraft,
+  excludeSensitiveFields = false,
+): string {
   return serializeCsv(
     columns.map(({ label }) => label),
     [columns.map(({ key }) => report[key] ?? '')],
+    excludeSensitiveFields,
   );
 }

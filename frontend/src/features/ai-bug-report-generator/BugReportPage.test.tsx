@@ -34,6 +34,7 @@ function jsonResponse(data: unknown, ok = true, status = 200) {
 }
 
 async function fillRequiredForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.clear(screen.getByLabelText('Project name'));
   await user.type(screen.getByLabelText('Project name'), 'Checkout Portal');
   await user.type(screen.getByLabelText('Module name'), 'Payments');
   await user.selectOptions(screen.getByLabelText('Environment'), 'QA');

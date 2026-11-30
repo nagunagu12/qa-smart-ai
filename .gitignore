@@ -18,8 +18,14 @@ coverage/
 .env
 .env.*
 !**/.env.example
+# Public, non-secret production build setting (VITE_API_BASE_URL=, same-origin API).
+!frontend/.env.production
 *.sqlite
 *.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite3-wal
+*.sqlite3-shm
 *.db
 secrets/
 .secrets/
@@ -39,7 +45,20 @@ Thumbs.db
 # Local logs and confidential QA evidence
 *.log
 npm-debug.log*
-qa-evidence/
+# QA evidence: test databases, logs, screenshots, exports, results and the review accounts file stay local.
+# Only the maintained, sanitized test tooling is versioned (no data, no credentials).
+qa-evidence/*
+!qa-evidence/README.md
+!qa-evidence/scripts/
+qa-evidence/scripts/**/node_modules/
+qa-evidence/scripts/**/__pycache__/
+# One-off investigation scripts from earlier phases (kept locally only)
+qa-evidence/scripts/ui/debug*.js
+qa-evidence/scripts/ui/explore*.js
+qa-evidence/scripts/ui/inventory.js
+qa-evidence/scripts/ui/tc07-repro.js
+qa-evidence/scripts/compare_latest_query.py
+qa-evidence/scripts/settings_live_check.py
 test-evidence/
 evidence/
 confidential/
@@ -47,3 +66,8 @@ recordings/
 screenshots/
 *.har
 *.trace
+
+# Database backups (may contain real data)
+backend/backups/
+*.dump
+*.dump.json

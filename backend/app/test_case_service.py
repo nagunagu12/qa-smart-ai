@@ -14,12 +14,14 @@ from backend.app.test_case_schemas import (
     LLMGenerationPayload,
     TestCaseGenerationRequest,
 )
+from backend.app.settings_store import get_settings
 
 
 def _mock_test_cases(
     request: TestCaseGenerationRequest,
 ) -> list[GeneratedTestCase]:
     cases = []
+    default_priority = get_settings().default_test_case_priority
     for index in range(1, request.number_of_cases + 1):
         cases.append(
             GeneratedTestCase(
@@ -31,6 +33,7 @@ def _mock_test_cases(
                 test_case_title=(
                     f"{request.testing_type} case {index}: {request.feature_name}"
                 ),
+                test_case_description=request.feature_description,
                 preconditions="Review the feature requirements and prepare a test account.",
                 test_steps=(
                     f"1. Open the {request.feature_name} feature.\n"
@@ -42,8 +45,9 @@ def _mock_test_cases(
                     f"Testing type: {request.testing_type}"
                 ),
                 expected_result=request.acceptance_criteria,
+                testing_type=request.testing_type,
                 actual_result="",
-                priority="Medium",
+                priority=default_priority,
                 status="Not Executed",
             )
         )
@@ -61,7 +65,9 @@ async def _openai_compatible_test_cases(
         'with a "test_cases" array. Each item must have module_name, '
         "test_scenario, test_case_title, preconditions, test_steps, test_data, "
         "expected_result, and priority. Priority must be Critical, High, "
-        "Medium, or Low. Return exactly the requested number of test cases."
+        "Medium, or Low. Prefer the configured default priority when appropriate. "
+        f"The configured default priority is {get_settings().default_test_case_priority}. "
+        "Return exactly the requested number of test cases."
     )
     user_message = json.dumps(request.model_dump(), ensure_ascii=True)
     try:
@@ -86,7 +92,11 @@ async def _openai_compatible_test_cases(
     return [
         GeneratedTestCase(
             test_case_id=f"TC-{secrets.token_hex(4).upper()}",
-            **test_case.model_dump(),
+            **test_case.model_dump(
+                exclude={"test_case_description", "testing_type"}
+            ),
+            test_case_description=request.feature_description,
+            testing_type=request.testing_type,
             actual_result="",
             status="Not Executed",
         )

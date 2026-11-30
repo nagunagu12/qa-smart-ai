@@ -12,13 +12,7 @@ export const BUG_REPRODUCIBILITY = [
   'Not Reproducible',
   'Not Verified',
 ] as const;
-export const BUG_STATUSES = [
-  'Draft',
-  'Open',
-  'In Progress',
-  'Resolved',
-  'Closed',
-] as const;
+export const BUG_STATUSES = ['Draft', 'Open'] as const;
 
 export type BugEnvironment = (typeof BUG_ENVIRONMENTS)[number];
 export type BugSeverity = (typeof BUG_SEVERITIES)[number];

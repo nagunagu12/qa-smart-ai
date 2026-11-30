@@ -4,9 +4,65 @@
 **Environment:** Windows 11 · Microsoft Edge, Google Chrome, Firefox and WebKit via Playwright · Python 3.12 / FastAPI 0.165.0 / Starlette 1.10.0 · PostgreSQL 17.9 (local, loopback) and SQLite · React 19 / Vite 7
 **Services:** website **http://127.0.0.1:5183/** · API health **http://127.0.0.1:8120/health** (loopback only)
 **Data:** synthetic records only, in isolated SQLite files and isolated PostgreSQL databases (one per suite); each suite ran on its own fresh database. The project database `backend/qa_smart_ai.db` was never written; its SHA-256 (`e5c599d1…2955dc7`) was identical before and after every phase. A copy of it was opened with the upgraded code to prove its records are preserved.
-**Status:** Phase 4 — Secure Online Deployment prepared and verified locally; **not deployed**: creating paid services, pushing and publishing await your approval (Phase 5 not started). Nothing has been committed, pushed, or deployed. No real AI provider was configured; Mock AI remains the default.
+**Status:** Version 0.1.0 complete for local use; source code pushed to the private GitHub repository (§F). Online deployment is prepared but not executed, by decision.
 
-## P4. Latest phase — Secure Online Deployment (2026-11-30): prepared and verified locally, NOT deployed
+## F. Final delivery: local completion and private GitHub upload (2026-11-30)
+
+**Scope (by decision):** complete the project for local use and upload the source code to the private GitHub repository. No online deployment and no paid hosting. The Render and Vercel configuration stays prepared but unused (§P4, DEPLOYMENT.md).
+
+### F.1 Module completeness
+
+| # | Module | Status | Evidence (latest runs) |
+|---|---|---|---|
+| 1 | Dashboard | Complete | Functional E2E (DASH-*), 4 browsers, development and production configuration |
+| 2 | AI Test Case Generator | Complete (Mock AI by default) | GEN-* E2E; backend generator tests |
+| 3 | AI Bug Report Generator | Complete (Mock AI by default) | BUG-GEN E2E; backend tests |
+| 4 | Test Cases | Complete | TC-* E2E; isolation and race tests |
+| 5 | Test Execution | Complete | EX-* E2E; immutable history tests |
+| 6 | Bug Tracker | Complete | BT-* E2E; lifecycle, retest and link tests |
+| 7 | Voice Agent Analyzer | Complete | VA-* E2E; privacy and duplicate-bug tests |
+| 8 | Reports | Complete | REP-* E2E (including the CSV export fix P4-D2); report tests |
+| 9 | Settings | Complete | SET-* E2E; per-workspace settings tests |
+| — | Authentication and roles, workspaces, PostgreSQL, backup and restore | Complete | §A, §P2, §P3 and §P4 suites |
+
+**Not implemented, by decision or scope:**
+- public self-registration: replaced by Admin-created accounts, decision D1;
+- live AI provider calls: Mock AI only, as approved;
+- online hosting.
+
+**No open critical, high or medium defects.** All defects found in the phases were fixed and covered by tests: §A.4, §P2.4, §P3.4, §P4.4.
+
+### F.2 Final verification
+
+| Check | Result |
+|---|---|
+| Latest full regression (§P4.2) | 562/562 browser checks on 4 browsers against the production simulation. Smoke test 8 passed, 1 skipped (live-host only). Load test 12/12 (1/5/10/20 users). Backend 244 passed on SQLite (0 failed) and 232 on PostgreSQL (0 failed). Frontend 62 passed. |
+| Changes since that regression | Documentation and repository settings only: README, ignore rules, `.gitattributes`, docs. No application code changed. |
+| **Clean checkout of the commit** (fresh clone, then the README steps) | 159 files, 0 database files. Fresh Python 3.12 virtual environment, with `pip install -r backend/requirements-dev.txt` and `pip check` clean. Backend tests: **244 passed, 0 failed** (6 PostgreSQL-only skipped). Quick start: first Admin created with the CLI, API healthy and ready, sign-in 200 in the Default workspace, dashboard data 200. Frontend `npm ci`: **62 passed**; production build OK. `deploy/check_config.py`: OK. |
+| Localhost | Website http://127.0.0.1:5183/ (HTTP 200) and API http://127.0.0.1:8120/health/ready (`ready`, database ok), on the local PostgreSQL review database |
+| Secrets and data excluded from Git | `deploy/check_config.py` OK. No credential patterns and none of the local test secrets in any committed file; no personal identifiers. Ignored and confirmed: `.env` files, `backend/qa_smart_ai.db` and every SQLite file, backups and dumps, keys and certificates, `qa-evidence` data and `review-accounts.local.json`, `node_modules`, `.venv`. |
+| Project database | Never written; SHA-256 `e5c599d1…2955dc7` unchanged. |
+
+### F.3 GitHub
+
+- **Repository:** `https://github.com/nagunagu12/qa-smart-ai`, **private**. Verified: HTTP 404 without credentials.
+- **Pushed to `main`:** the application commit "QA Smart AI 0.1.0: nine modules complete, auth, workspaces, PostgreSQL" and this documentation commit. The remote `main` was checked to match the local commit after the push.
+- **Contents:** application code, tests, documentation, `deploy/` tools, the CI workflow and Dependabot, and the sanitized test tooling in `qa-evidence/scripts`.
+- **GitHub Actions** runs the CI workflow on the push. Its result is visible in the repository's **Actions** tab, which requires sign-in (private repository).
+
+### F.4 Known limitations
+
+- **Hosting:** runs on localhost only, by decision. Online deployment is prepared but not executed.
+- **Accounts:** no email-based password reset, MFA or SSO; Admins reset passwords.
+- **20 concurrent users** requires PostgreSQL. SQLite fails the 10- and 20-user targets. On Windows, run one API process.
+- **AI:** real AI providers are tested only with mocked connections.
+- **Not tested:** real Safari and physical mobile devices, and manual screen-reader use.
+- **Evidence and PDFs:** evidence is text references (no uploads); PDFs come from the browser's print function.
+- **Build warning:** Vite reports a non-blocking large-bundle advisory.
+
+---
+
+## P4. Previous phase — Secure Online Deployment (2026-11-30): prepared and verified locally, NOT deployed
 
 **Deployment readiness: ready to deploy after your approval.** Configuration, safeguards and tooling are complete and verified on a local production simulation. Not yet done, because each needs your approval: creating the paid Render services, pushing the new commits to GitHub, and publishing the Vercel site. The live smoke test (`deploy/smoke_test.py`) is therefore not yet executed against real hosts.
 

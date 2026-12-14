@@ -4,4 +4,4 @@ httpx==0.28.1
 argon2-cffi==25.1.0
 tzdata>=2025.2,<2027
 psycopg[binary]==3.3.9
-psycopg-pool==3.3.3
+psycopg-pool==3.3.4
